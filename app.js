@@ -177,7 +177,7 @@ async function refresh() {
   else if (!$('#v-reels').classList.contains('hidden')) await loadReels();
   else if (!$('#v-other').classList.contains('hidden')) { const q = $('#q').value.trim(); q ? await search(q) : (window.reloadOther ? await window.reloadOther() : await showProfile(window.lastProfile)) }
 }
-function toggleSearch() { const b = $('#sbar'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) $('#q').focus(); else { $('#q').value = ''; go('feed') } }
+function toggleSearch() { const b = $('#sbar'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) { $('#q').focus(); if (typeof openDiscover === 'function') openDiscover() } else { $('#q').value = ''; go('feed') } }
 /* tema claro/escuro */
 function applyTheme() { const t = localStorage.getItem('ow-theme') || 'auto'; document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) }
 function setTheme(t) { localStorage.setItem('ow-theme', t); applyTheme(); renderMenu() }
@@ -240,6 +240,7 @@ async function loadFeed() {
     if (error) { $('#posts').innerHTML = errH(error); return }
     posts = await prep(data);
     if (!posts.length) $('#posts').innerHTML = '<p class="text-center text-sm text-mut py-10">Nenhum post ainda. Seja o primeiro a postar!</p>'; else paint($('#posts'), posts);
+    if (typeof dsFeedCard === 'function') dsFeedCard().catch(() => {});
   } catch (e) { $('#posts').innerHTML = errH(e) }
 }
 function mediaH(url, type, c = 'rounded-xl w-full max-h-[28rem] bg-black') {
@@ -370,9 +371,7 @@ function paintMe() {
   ($('#me-card') || {}).innerHTML = `${av(P, 38)}<div class="min-w-0"><div class="text-sm font-semibold truncate">${E(P.name)}</div><div class="text-[11px] text-mut truncate">@${E(P.handle)}</div></div>`;
 }
 async function loadSuggest() {
-  const { data: f } = await sb.from('follows').select('followee').eq('follower', P.id), seg = (f || []).map(x => x.followee);
-  const { data } = await sb.from('profiles').select('id,name,handle,avatar_url').neq('id', P.id).order('created_at', { ascending: false }).limit(12);
-  const list = (data || []).filter(u => !seg.includes(u.id)).slice(0, 5);
+  const list = typeof dsPeople === 'function' ? (await dsPeople(5)).filter(u => !u.f) : [];
   $('#sugg').innerHTML = list.map(u => `<div class="flex items-center gap-3"><div class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer" onclick="showProfile('${u.id}')">${av(u, 38)}<div class="min-w-0"><div class="text-sm font-medium truncate">${E(u.name)}</div><div class="text-[11px] text-mut truncate">@${E(u.handle)}</div></div></div><button class="btn2 !py-1 !px-3 !text-xs" onclick="quickFollow('${u.id}',this)">Seguir</button></div>`).join('') || '<p class="text-xs text-mut">Convide amigos para o OtaWeb!</p>';
 }
 async function quickFollow(id, b) { await sb.from('follows').insert({ follower: P.id, followee: id }); b.textContent = 'Seguindo'; b.disabled = true }

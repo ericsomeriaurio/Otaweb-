@@ -108,7 +108,7 @@ function renderMenu() {
   const t = localStorage.getItem('ow-theme') || 'auto', row = (i, l, d, f) => `<button class="w-full flex items-center gap-3 p-4 text-left hover:bg-soft transition" onclick="${f}"><span class="w-9 h-9 rounded-full bg-soft text-brand grid place-items-center shrink-0">${ic(i, false, 19)}</span><span class="min-w-0 flex-1"><span class="block text-sm font-semibold">${l}</span><span class="block text-xs text-mut">${d}</span></span></button>`;
   $('#v-menu').innerHTML = `<div class="max-w-xl mx-auto p-3 md:py-5 space-y-3"><h2 class="font-bold text-xl px-1">Menu</h2>
   <button class="card w-full flex items-center gap-3 p-4 text-left" onclick="showProfile('${P.id}')">${av(P, 52)}<div><div class="font-semibold">${E(P.name)}</div><div class="text-xs text-mut">@${E(P.handle)} · Ver seu perfil</div></div></button>
-  <div class="card overflow-hidden divide-y divide-line">${row('bookmark', 'Salvos', 'Publicações guardadas por categoria', 'openSaved()')}${row('gear', 'Definições', 'Conta, senha e privacidade', 'openSettings()')}${row('help', 'Ajuda e suporte', 'Perguntas frequentes e contato', 'openSupport()')}${row('info', 'Sobre o OtaWeb', 'Versão e informações', 'openAbout()')}${(window.RESTR || []).length ? row('shield', 'Estado da conta', 'Restrições e pedido de revisão', 'openAccountState()') : ''}${P.is_admin ? row('shield', 'Administração', 'Painel da rede', 'openAdmin()') : ''}</div>
+  <div class="card overflow-hidden divide-y divide-line">${row('users', 'Descobrir', 'Pessoas, guildas e posts em alta', 'openDiscover()')}${row('bookmark', 'Salvos', 'Publicações guardadas por categoria', 'openSaved()')}${row('gear', 'Definições', 'Conta, senha e privacidade', 'openSettings()')}${row('help', 'Ajuda e suporte', 'Perguntas frequentes e contato', 'openSupport()')}${row('info', 'Sobre o OtaWeb', 'Versão e informações', 'openAbout()')}${(window.RESTR || []).length ? row('shield', 'Estado da conta', 'Restrições e pedido de revisão', 'openAccountState()') : ''}${P.is_admin ? row('shield', 'Administração', 'Painel da rede', 'openAdmin()') : ''}</div>
   <div class="card p-4 space-y-3"><div class="text-sm font-semibold">Idioma</div><div class="grid grid-cols-3 gap-2">${Object.entries(LANGS).map(([k, v]) => `<button class="btn2 ${LANG === k ? 'sel' : ''}" onclick="setLang('${k}')">${v[0]}</button>`).join('')}</div><div class="text-[11px] text-mut">Escolha o idioma do site. Seus posts e mensagens não são traduzidos.</div></div>
   <div class="card p-4 space-y-3"><div class="text-sm font-semibold">Aparência</div><div class="grid grid-cols-3 gap-2">${[['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro'], ['auto', 'monitor', 'Sistema']].map(([k, i, l]) => `<button class="btn2 ${t === k ? 'sel' : ''}" onclick="setTheme('${k}')">${ic(i, false, 16)}${l}</button>`).join('')}</div></div>
   <button class="card w-full flex items-center gap-3 p-4 text-left text-brand font-semibold" onclick="doLogout()">${ic('logout', false, 20)}Sair da conta</button></div>`;
@@ -157,12 +157,13 @@ async function doDelete() {
 }
 
 /* ---------- avisos do sistema nas notificações (boas-vindas, penalidades, avisos da equipe) ---------- */
-const SYS_TYPES = ['welcome', 'penalty', 'penalty_lifted', 'appeal_result', 'announcement'];
+const SYS_TYPES = ['welcome', 'suggest', 'penalty', 'penalty_lifted', 'appeal_result', 'announcement'];
 const appMark = s => `<span class="shrink-0 rounded-full bg-brand text-white grid place-items-center" style="width:${s}px;height:${s}px"><svg width="${Math.round(s * .6)}" height="${Math.round(s * .6)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="9" r="1.6" fill="currentColor" stroke="none"/></svg></span>`;
 function ntText(n) {
   const d = n.data || {};
   if (n.type === 'welcome') return ['Bem-vindo ao OtaWeb!', 'A rede social dos otakus. Faça amigos, entre em guildas e compartilhe o que você ama.', ''];
   if (n.type === 'penalty') return d.scope === 'ban' ? ['Sua conta foi bloqueada', 'Ela foi bloqueada por violar os termos da rede.', ''] : d.scope === 'account' ? ['Sua conta foi suspensa', 'Toque para ver o motivo e pedir revisão.', 'openAccountState()'] : ['Você recebeu uma restrição', 'Toque para ver os detalhes.', 'openAccountState()'];
+  if (n.type === 'suggest') return ['Encontre pessoas para seguir', 'Siga pessoas e entre em guildas para encher o seu feed. Toque para ver sugestões.', 'openDiscover()', 'Ver sugestões'];
   if (n.type === 'penalty_lifted') return ['Penalidade removida', 'Você já pode usar a conta normalmente.', ''];
   if (n.type === 'appeal_result') return d.accepted ? ['Seu pedido de revisão foi aceito', d.response || 'A penalidade foi levantada.', ''] : ['Seu pedido de revisão foi negado', d.response || 'Veja os detalhes.', ''];
   return [n.title || 'OtaWeb', n.body || '', ''];
@@ -171,10 +172,10 @@ const NT_SYS = {};
 const sysRow = n => { NT_SYS[n.id] = n; const [t, b] = ntText(n); return `<button class="w-full flex items-center gap-3 p-3 text-left hover:bg-soft transition ${n.read ? '' : 'bg-brand/10'}" onclick="ntOpen('${n.id}')">${appMark(46)}<div class="text-sm flex-1 min-w-0"><b>${E(t)}</b><div class="text-mut line-clamp-2">${E(b)}</div><div class="text-xs text-mut mt-0.5">${ago(n.created_at)}</div></div></button>` };
 // janela com o aviso completo (boas-vindas, penalidades, avisos da equipe)
 function ntOpen(id) {
-  const n = NT_SYS[id]; if (!n) return; const [t, b, act] = ntText(n);
+  const n = NT_SYS[id]; if (!n) return; const [t, b, act, lbl] = ntText(n);
   modal(`<div class="space-y-3"><div class="flex items-center gap-3">${appMark(40)}<div class="min-w-0"><div class="font-bold text-lg leading-tight">${E(t)}</div><div class="text-xs text-mut">${ago(n.created_at)}</div></div></div>
    <p class="text-[15px] leading-relaxed whitespace-pre-wrap break-words">${E(b)}</p>
-   <div class="flex gap-2 justify-end">${act ? `<button class="btn" onclick="closeM();${act}">Ver detalhes</button>` : ''}<button class="btn2" onclick="closeM()">Fechar</button></div></div>`);
+   <div class="flex gap-2 justify-end">${act ? `<button class="btn" onclick="closeM();${act}">${lbl || 'Ver detalhes'}</button>` : ''}<button class="btn2" onclick="closeM()">Fechar</button></div></div>`);
   if (!n.read) { n.read = true; sb.from('notifications').update({ read: true }).eq('id', id).then(() => { if (typeof loadBadge === 'function') loadBadge() }) }
 }
 // abre o aviso mais recente de um tipo (usado ao tocar na notificação do celular)
