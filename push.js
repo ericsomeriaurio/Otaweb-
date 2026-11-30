@@ -83,6 +83,6 @@ async function pushPaintCard() {
   const on = st === 'granted' && !!PUSH.token;
   el.innerHTML = `<div class="flex items-center gap-3"><div class="flex-1"><div class="text-sm font-semibold">Notificações no celular</div><div class="text-xs text-mut">Receba avisos de mensagens, reações e novidades mesmo com o app fechado.</div></div>
    <button class="btn2 ${on ? 'sel' : ''}" onclick="${on ? 'pushDisable()' : 'pushEnable()'}">${on ? 'Desativar' : 'Ativar notificações'}</button></div>
-   <div class="flex gap-2 mt-3 flex-wrap"><button class="btn2" onclick="pushTest()">Enviar notificação de teste</button><button class="btn2" onclick="pushPaintDiag()">Diagnóstico</button><button class="btn2" onclick="pushCopyDiag()">Copiar</button></div>
-   <pre id="push-diag" class="text-xs text-mut mt-2 whitespace-pre-wrap break-words"></pre>`;
+   ${typeof P !== 'undefined' && P && P.is_admin ? `<div class="flex gap-2 mt-3 flex-wrap"><button class="btn2" onclick="pushTest()">Enviar notificação de teste</button><button class="btn2" onclick="pushPaintDiag()">Diagnóstico</button><button class="btn2" onclick="pushCopyDiag()">Copiar</button></div>
+   <pre id="push-diag" class="text-xs text-mut mt-2 whitespace-pre-wrap break-words"></pre>` : ''}`;
 }
