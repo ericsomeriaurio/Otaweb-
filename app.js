@@ -226,7 +226,7 @@ function paint(el, list) {
     const o = old.get('p-' + p.id);
     if (o && o.dataset.h === h) out.push(o); else { const n = mk(h); if (first) n.classList.add('slide'); if (o) carry(o, n, p.id); out.push(n) }
   });
-  el.replaceChildren(...out);
+  el.replaceChildren(...(typeof dsInject === 'function' && el.id === 'posts' ? dsInject(out) : out));
 }
 function repaintPost(p) {
   const o = document.getElementById('p-' + p.id); if (!o) return; let h; try { h = postH(p) } catch (e) { return }
