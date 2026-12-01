@@ -162,17 +162,24 @@ function pickUsers(group, add) {
   <div id="ures" class="space-y-1 max-h-64 overflow-y-auto"></div>${group ? `<button class="btn w-full mt-3" onclick="mkGroup()">${add ? 'Adicionar' : 'Criar grupo'}</button>` : ''}`);
   uSearch(group);
 }
-// contatos para conversas e grupos: só quem você segue ou quem segue você (null = migração 20 ainda não rodou)
+// contatos para conversas e grupos: só quem você segue ou quem segue você
+async function connFallback(q) {                                   // usado enquanto a migração 20 não rodou: monta a lista pelo próprio app
+  const [a, b] = await Promise.all([sb.from('follows').select('followee').eq('follower', P.id).limit(200), sb.from('follows').select('follower').eq('followee', P.id).limit(200)]);
+  const ids = []; (a.data || []).forEach(x => ids.push(x.followee)); (b.data || []).forEach(x => ids.push(x.follower));
+  const uniq = ids.filter((id, i) => id !== P.id && ids.indexOf(id) === i).slice(0, 100); if (!uniq.length) return [];
+  let r = sb.from('profiles').select('id,name,handle,avatar_url').in('id', uniq).is('banned_at', null).limit(30);
+  r = q ? r.or(`name.ilike.%${safeQ(q)}%,handle.ilike.%${safeQ(q)}%`) : r.order('name');
+  return (await r).data || [];
+}
 async function connList(q) {
   const { data, error } = await sb.rpc('my_connections', { p_q: q || '', p_limit: 30 });
-  if (error) return /my_connections|does not exist|schema cache/i.test(error.message) ? null : [];
+  if (error) return /my_connections|does not exist|schema cache/i.test(error.message) ? connFallback(q) : [];
   return data || [];
 }
 const connEmpty = q => `<p class="text-xs text-mut text-center py-4">${q ? 'Ninguém encontrado entre quem você segue ou quem segue você.' : 'Aqui aparecem as pessoas que você segue e as que seguem você. Siga alguém para começar uma conversa.'}</p>${q ? '' : '<button class="btn2 w-full" onclick="closeM();openDiscover()">Descobrir pessoas</button>'}`;
 async function uSearch(group) {
   const q = ($('#uq').value || '').trim().replace(/[%,()]/g, ' ');
-  let data = await connList(q);
-  if (data === null) { let r = sb.from('profiles').select('id,name,handle,avatar_url').neq('id', P.id).limit(12); r = q ? r.or(`name.ilike.%${safeQ(q)}%,handle.ilike.%${safeQ(q)}%`) : r.order('created_at', { ascending: false }); data = (await r).data }   // plano B até rodar a migração 20
+  const data = await connList(q);
   (data || []).forEach(u => CH.users[u.id] = u);
   $('#ures').innerHTML = !(data || []).length ? connEmpty(q) : (data || []).map(u => `<button class="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-soft text-left" onclick="${group ? `togUser('${u.id}')` : `dmWith('${u.id}')`}">${av(u, 40)}<div class="flex-1"><div class="text-sm font-semibold">${E(u.name)}</div><div class="text-xs text-mut">@${E(u.handle)}</div></div>${CH.sel.includes(u.id) ? `<span class="text-brand">${ic('check', false, 18)}</span>` : ''}</button>`).join('') || '<p class="text-xs text-mut text-center py-4">Ninguém encontrado.</p>';
   $('#usel').innerHTML = CH.sel.map(id => `<span class="text-xs bg-soft rounded-full px-2.5 py-1">${E(CH.users[id].name)}</span>`).join('');

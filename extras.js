@@ -113,7 +113,18 @@ function renderMenu() {
   <div class="card p-4 space-y-3"><div class="text-sm font-semibold">Aparência</div><div class="grid grid-cols-3 gap-2">${[['light', 'sun', 'Claro'], ['dark', 'moon', 'Escuro'], ['auto', 'monitor', 'Sistema']].map(([k, i, l]) => `<button class="btn2 ${t === k ? 'sel' : ''}" onclick="setTheme('${k}')">${ic(i, false, 16)}${l}</button>`).join('')}</div></div>
   <button class="card w-full flex items-center gap-3 p-4 text-left text-brand font-semibold" onclick="doLogout()">${ic('logout', false, 20)}Sair da conta</button></div>`;
 }
-function openAbout() { modal(`<h3 class="font-bold text-lg mb-2">OtaWeb</h3><p class="text-sm text-mut mb-4">A rede social para quem vive anime. Versão 0.4.</p><button class="btn w-full" onclick="closeM()">Fechar</button>`) }
+// confere se o banco já recebeu as últimas migrações (ajuda a achar o motivo de algo "não ter mudado")
+async function dbStatus() {
+  const miss = [], checks = [[17, 'profile_extra', { p_user: P.id }], [19, 'trending_posts', { p_limit: 1 }], [20, 'my_connections', { p_q: '', p_limit: 1 }]];
+  for (const c of checks) { const { error } = await sb.rpc(c[1], c[2]); if (error && /does not exist|schema cache|Could not find/i.test(error.message)) miss.push(c[0]) }
+  return miss;
+}
+function openAbout() {
+  const v = ((document.querySelector('script[src*="extras.js"]') || {}).src || '').match(/v=(\d+)/);
+  modal(`<h3 class="font-bold text-lg mb-2">OtaWeb</h3><p class="text-sm text-mut mb-3">A rede social para quem vive anime.</p>
+   <div class="text-xs text-mut space-y-1 mb-4"><div><span>Versão do site no app</span>: <b>${v ? v[1] : '?'}</b></div><div id="ab-db"><span>Banco de dados</span>: ...</div></div><button class="btn w-full" onclick="closeM()">Fechar</button>`);
+  dbStatus().then(miss => { const el = document.getElementById('ab-db'); if (el) el.innerHTML = '<span>Banco de dados</span>: ' + (miss.length ? `<b class="text-brand"><span>falta rodar a migração</span> ${miss.join(', ')}</b>` : '<b><span>em dia</span></b>') });
+}
 async function openSettings() {
   go('other'); window.lastProfile = null; window.reloadOther = () => {}; $('#q').value = '';
   const { data: { user } } = await sb.auth.getUser(), off = P.show_status === false;
