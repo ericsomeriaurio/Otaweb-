@@ -37,6 +37,8 @@ tailwind.config={theme:{extend:{colors:Object.fromEntries(['bg','card','soft','l
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
+/* telas cheias no celular (conversa aberta e Reels): somem o topo e a barra de baixo */
+@media (max-width: 767px) { body.fs > header, body.fs header, body.fs #nav-bot { display: none } body.fs #main { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px) } }
 :root{color-scheme:light;--bg:240 242 245;--card:255 255 255;--soft:233 235 238;--line:222 224 228;--ink:28 30 33;--mut:101 103 107;--brand:122 22 51}
 .dark{color-scheme:dark;--bg:18 10 13;--card:30 20 25;--soft:46 32 39;--line:54 38 46;--ink:238 230 233;--mut:166 148 155;--brand:214 72 112}
 html,body{height:100%}
@@ -95,10 +97,10 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
    <div class="text-[1.65rem] font-extrabold text-brand tracking-tight cursor-pointer leading-none md:w-48" onclick="go('feed')">OtaWeb</div>
    <nav id="nav-top" class="hidden md:flex flex-1 justify-center"></nav>
    <div class="flex-1 md:hidden"></div>
-   <button class="circ" onclick="toggleSearch()" data-i="search" data-s="19" aria-label="Buscar"></button>
+   <button class="circ" onclick="openSearch()" data-i="search" data-s="19" aria-label="Buscar"></button>
    <button class="circ" onclick="go('msgs')" data-i="msgc" data-s="19" aria-label="Mensagens"><b id="msg-dot" class="badge hidden"></b></button>
   </div>
-  <div id="sbar" class="hidden px-3 md:px-5 pb-2"><input id="q" class="inp max-w-xl mx-auto block" placeholder="Buscar pessoas e publicações" oninput="debSearch(this.value)"></div>
+  <input id="q" type="hidden">
  </header>
 
  <main id="main" class="flex-1 overflow-y-auto">
@@ -115,7 +117,7 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
    </div>
    <div id="posts" class="space-y-3 pb-6"><div class="sk h-44"></div><div class="sk h-64"></div></div>
   </section>
-  <section id="v-reels" class="hidden h-full"></section>
+  <section id="v-reels" class="hidden h-full relative"></section>
   <section id="v-groups" class="hidden"></section>
   <section id="v-notif" class="hidden"></section>
   <section id="v-menu" class="hidden"></section>
@@ -130,22 +132,22 @@ body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
 <div id="modal" class="hidden fixed inset-0 z-50 bg-black/60 grid place-items-center p-4 overflow-auto" onclick="if(event.target===this)closeM()"></div>
 <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[60] card px-4 py-2.5 text-sm pop shadow-lg"></div>
 
-<script src="config.js?v=25"></script>
-<script src="i18n.js?v=25"></script>
-<script src="icons.js?v=25"></script>
-<script src="app.js?v=25"></script>
-<script src="chat.js?v=25"></script>
-<script src="chat2.js?v=25"></script>
-<script src="social.js?v=25"></script>
-<script src="extras.js?v=25"></script>
-<script src="stories.js?v=25"></script>
-<script src="guilds.js?v=25"></script>
-<script src="support.js?v=25"></script>
-<script src="gate.js?v=25"></script>
-<script src="admin.js?v=25"></script>
-<script src="video.js?v=25"></script>
-<script src="discover.js?v=25"></script>
-<script src="profile.js?v=25"></script>
-<script src="push.js?v=25"></script>
-<script src="nav.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="i18n.js?v=26"></script>
+<script src="icons.js?v=26"></script>
+<script src="app.js?v=26"></script>
+<script src="chat.js?v=26"></script>
+<script src="chat2.js?v=26"></script>
+<script src="social.js?v=26"></script>
+<script src="extras.js?v=26"></script>
+<script src="stories.js?v=26"></script>
+<script src="guilds.js?v=26"></script>
+<script src="support.js?v=26"></script>
+<script src="gate.js?v=26"></script>
+<script src="admin.js?v=26"></script>
+<script src="video.js?v=26"></script>
+<script src="discover.js?v=26"></script>
+<script src="profile.js?v=26"></script>
+<script src="push.js?v=26"></script>
+<script src="nav.js?v=26"></script>
 </body></html>

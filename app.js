@@ -170,14 +170,25 @@ function go(v) {
     groups: () => openGuilds(),
     msgs: openMsgs }[v];
   if (f) f();
+  syncFs();
 }
+// telas cheias (só no celular): conversa aberta e Reels escondem o topo e a barra de baixo
+function fsSet(on) { document.body.classList.toggle('fs', !!on) }
+function syncFs() { const reels = !$('#v-reels').classList.contains('hidden'), msgs = !$('#v-msgs').classList.contains('hidden'); fsSet(reels || (msgs && typeof CH !== 'undefined' && !!CH.open)) }
 function soonV(v, i, t, d) { $('#v-' + v).innerHTML = `<div class="max-w-md mx-auto p-6 pt-16 text-center space-y-3"><div class="w-16 h-16 mx-auto rounded-full bg-soft text-brand grid place-items-center">${ic(i, false, 30)}</div><h2 class="font-bold text-xl">${t}</h2><p class="text-sm text-mut">${d}</p></div>` }
 async function refresh() {
   if (!$('#v-feed').classList.contains('hidden')) await loadFeed();
   else if (!$('#v-reels').classList.contains('hidden')) await loadReels();
   else if (!$('#v-other').classList.contains('hidden')) { const q = $('#q').value.trim(); q ? await search(q) : (window.reloadOther ? await window.reloadOther() : await showProfile(window.lastProfile)) }
 }
-function toggleSearch() { const b = $('#sbar'); b.classList.toggle('hidden'); if (!b.classList.contains('hidden')) { $('#q').focus(); if (typeof openDiscover === 'function') openDiscover() } else { $('#q').value = ''; go('feed') } }
+// busca: uma tela como as outras (com o campo dentro dela); some sozinha ao ir para outra seção
+async function openSearch(q0) {
+  go('other'); window.lastProfile = null; window.reloadOther = () => {}; $('#q').value = '';
+  $('#v-feed').classList.add('hidden'); $('#v-other').classList.remove('hidden');
+  $('#v-other').innerHTML = backBtn('feed') + `<input id="qs" class="inp mt-1" placeholder="Buscar pessoas e publicações" oninput="debSearch(this.value)" autocomplete="off" enterkeyhint="search" value="${E(q0 || '')}"><div id="sr" class="mt-3 space-y-3"></div>`;
+  const qs = $('#qs'); if (qs) qs.focus(); if (document.getElementById('sr')) search(q0 || '');   // só busca se a tela foi mesmo montada (evita repetir sem fim)
+}
+function toggleSearch() { openSearch() }
 /* tema claro/escuro */
 function applyTheme() { const t = localStorage.getItem('ow-theme') || 'auto'; document.documentElement.classList.toggle('dark', t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) }
 function setTheme(t) { localStorage.setItem('ow-theme', t); applyTheme(); renderMenu() }
@@ -186,7 +197,7 @@ async function loadBadge() { const { count } = await sb.from('notifications').se
 /* reels */
 async function loadReels() {
   const { data } = await sb.from('posts').select(SEL).is('guild_id', null).eq('media_type', 'video').order('created_at', { ascending: false }).limit(20); posts = await prep(data);
-  $('#v-reels').innerHTML = `<div id="rl" class="h-full overflow-y-scroll snap-y snap-mandatory bg-black md:max-w-sm md:mx-auto">` + (posts.map(reelH).join('') || '<div class="h-full grid place-items-center text-center text-sm text-white/70 p-8">Nenhum reel ainda.<br>Publique um vídeo e ele aparece aqui.</div>') + '</div>';
+  $('#v-reels').innerHTML = `<button class="absolute z-10 w-10 h-10 rounded-full bg-black/55 text-white grid place-items-center md:hidden" style="top:calc(env(safe-area-inset-top,0px) + 12px);left:12px" onclick="navBack('feed')" aria-label="Voltar">${ic('back', false, 20)}</button><div id="rl" class="h-full overflow-y-scroll snap-y snap-mandatory bg-black md:max-w-sm md:mx-auto">` + (posts.map(reelH).join('') || '<div class="h-full grid place-items-center text-center text-sm text-white/70 p-8">Nenhum reel ainda.<br>Publique um vídeo e ele aparece aqui.</div>') + '</div>';
   if (typeof vpReelsInit === 'function') vpReelsInit(document.getElementById('rl'));
   else { const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .7 }); document.querySelectorAll('#rl video').forEach(v => io.observe(v)) }
 }
@@ -357,10 +368,13 @@ async function follow(id, on) { on ? await sb.from('follows').delete().match({ f
 function debSearch(q) { clearTimeout(st); st = setTimeout(() => search(q.trim()), 350) }
 async function search(q) { try { await _search(q) } catch (e) { $('#v-other').innerHTML = errH(e) } }
 async function _search(q) {
-  if (!q) return go('feed'); go('other'); $('#v-feed').classList.add('hidden'); $('#v-other').classList.remove('hidden'); const s = safeQ(q);
+  const sr = document.getElementById('sr'); if (!sr) return openSearch(q);
+  if (!q) { if (typeof dsSearchHome === 'function') return dsSearchHome(sr); sr.innerHTML = ''; return }
+  const s = safeQ(q);
   const [{ data: u }, { data: ps, error: pe }] = await Promise.all([sb.from('profiles').select('id,name,handle,avatar_url').or(`name.ilike.%${s}%,handle.ilike.%${s}%`).limit(10), sb.from('posts').select(SEL).is('guild_id', null).ilike('body', `%${s}%`).order('created_at', { ascending: false }).limit(20)]);
+  if (document.getElementById('sr') !== sr || (($('#qs') || {}).value || '').trim() !== q) return;      // resposta antiga: a pessoa já digitou outra coisa ou saiu da busca
   posts = await prep(ps);
-  $('#v-other').innerHTML = `<h3 class="text-sm font-bold text-brand">Pessoas</h3>` + ((u || []).map(x => `<button onclick="showProfile('${x.id}')" class="card w-full flex items-center gap-3 p-3 text-left">${av(x)}<div><div class="text-sm font-bold">${E(x.name)}</div><div class="text-[11px] text-mut">@${E(x.handle)}</div></div></button>`).join('') || '<p class="text-xs text-mut">Ninguém encontrado.</p>') +
+  sr.innerHTML = `<h3 class="text-sm font-bold text-brand">Pessoas</h3>` + ((u || []).map(x => `<button onclick="showProfile('${x.id}')" class="card w-full flex items-center gap-3 p-3 text-left">${av(x)}<div><div class="text-sm font-bold">${E(x.name)}</div><div class="text-[11px] text-mut">@${E(x.handle)}</div></div></button>`).join('') || '<p class="text-xs text-mut">Ninguém encontrado.</p>') +
     `<h3 class="text-sm font-bold text-brand">Publicações</h3>` + (pe ? errH(pe) : (safe(posts) || '<p class="text-xs text-mut">Nada encontrado.</p>'));
 }
 boot();

@@ -113,20 +113,32 @@ function dsInject(out) {
 }
 
 /* ---------- página Descobrir ---------- */
+// monta o conteúdo do Descobrir (pessoas, guildas, posts em alta); usado na página Descobrir e na tela de busca vazia
+async function dsPageHtml() {
+  const [people, gu, tr] = await Promise.all([dsPeople(20, true), sb.rpc('suggest_guilds', { p_limit: 8 }), sb.rpc('trending_posts', { p_limit: 8 })]);
+  if (dsMissing(DS.err) || dsMissing(gu.error) || dsMissing(tr.error)) return { missing: true, html: '<p class="text-center text-sm text-mut py-10">Falta rodar a migração 19 no Supabase.</p>' };
+  const guilds = (gu.data || []), ids = (tr.data || []); let trend = [];
+  if (ids.length) { const { data } = await sb.from('posts').select(SEL).in('id', ids); trend = (await prep(data || [])).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) }
+  posts = trend;
+  let h = '';
+  if (people.length) h += `<section class="space-y-2 mt-3"><h3 class="text-sm font-bold text-brand">Pessoas para seguir</h3><div id="ds-list" class="space-y-2">${people.slice(0, 6).map(dsRowH).join('')}</div>${people.length > 6 ? '<button id="ds-more" class="btn2 w-full" onclick="dsMore()">Ver mais pessoas</button>' : ''}</section>`;
+  if (guilds.length) h += `<section class="space-y-2 mt-5"><h3 class="text-sm font-bold text-brand">Guildas em destaque</h3>${guilds.map(g => (typeof guildCard === 'function' ? guildCard(g) : '') + (g.friends ? `<div class="text-[11px] text-brand px-1 -mt-1 mb-1">${g.friends} <span>pessoas que você segue estão aqui</span></div>` : '')).join('')}</section>`;
+  if (trend.length) h += `<section class="space-y-3 mt-5"><h3 class="text-sm font-bold text-brand">Em alta esta semana</h3>${safe(trend)}</section>`;
+  if (!h) h = '<p class="text-center text-sm text-mut py-10">Ainda não há sugestões. Volte quando a rede crescer.</p>';
+  return { missing: false, html: h };
+}
 async function openDiscover() {
   go('other'); window.lastProfile = null; window.reloadOther = () => openDiscover(true); $('#q').value = '';
   $('#v-feed').classList.add('hidden'); $('#v-other').classList.remove('hidden');
   $('#v-other').innerHTML = backBtn('feed') + '<div class="sk h-24"></div><div class="sk h-40"></div>';
-  const [people, gu, tr] = await Promise.all([dsPeople(20, true), sb.rpc('suggest_guilds', { p_limit: 8 }), sb.rpc('trending_posts', { p_limit: 8 })]);
-  if (dsMissing(DS.err) || dsMissing(gu.error) || dsMissing(tr.error)) { $('#v-other').innerHTML = backBtn('feed') + '<p class="text-center text-sm text-mut py-10">Falta rodar a migração 19 no Supabase.</p>'; return }
-  const guilds = (gu.data || []), ids = (tr.data || []); let trend = [];
-  if (ids.length) { const { data } = await sb.from('posts').select(SEL).in('id', ids); trend = (await prep(data || [])).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) }
-  posts = trend;
-  let h = backBtn('feed') + '<h2 class="text-lg font-bold">Descobrir</h2>';
-  if (people.length) h += `<section class="space-y-2 mt-3"><h3 class="text-sm font-bold text-brand">Pessoas para seguir</h3><div id="ds-list" class="space-y-2">${people.slice(0, 6).map(dsRowH).join('')}</div>${people.length > 6 ? '<button id="ds-more" class="btn2 w-full" onclick="dsMore()">Ver mais pessoas</button>' : ''}</section>`;
-  if (guilds.length) h += `<section class="space-y-2 mt-5"><h3 class="text-sm font-bold text-brand">Guildas em destaque</h3>${guilds.map(g => (typeof guildCard === 'function' ? guildCard(g) : '') + (g.friends ? `<div class="text-[11px] text-brand px-1 -mt-1 mb-1">${g.friends} <span>pessoas que você segue estão aqui</span></div>` : '')).join('')}</section>`;
-  if (trend.length) h += `<section class="space-y-3 mt-5"><h3 class="text-sm font-bold text-brand">Em alta esta semana</h3>${safe(trend)}</section>`;
-  if (!people.length && !guilds.length && !trend.length) h += '<p class="text-center text-sm text-mut py-10">Ainda não há sugestões. Volte quando a rede crescer.</p>';
-  $('#v-other').innerHTML = h;
+  const r = await dsPageHtml();
+  $('#v-other').innerHTML = backBtn('feed') + (r.missing ? '' : '<h2 class="text-lg font-bold">Descobrir</h2>') + r.html;
+}
+// tela de busca ainda sem texto: mostra o Descobrir embaixo do campo
+async function dsSearchHome(sr) {
+  sr.innerHTML = '<div class="sk h-24"></div><div class="sk h-40"></div>';
+  const r = await dsPageHtml();
+  if (document.getElementById('sr') !== sr || (($('#qs') || {}).value || '').trim()) return;          // a pessoa já digitou ou saiu da tela
+  sr.innerHTML = r.html;
 }
 function dsMore() { const l = document.getElementById('ds-list'); if (!l) return; l.innerHTML = dsPool().slice(0, 20).map(dsRowH).join(''); const b = document.getElementById('ds-more'); if (b) b.remove() }

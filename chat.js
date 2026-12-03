@@ -57,7 +57,7 @@ async function loadChats() {
   CH.list = chats; CH.loaded = true; await loadUnread();
   if (CH.open) { const f = chats.find(c => c.id === CH.open.id); if (f) CH.open = f; else { CH.open = null; CH.infoOpen = false; closeM(); typeChannel(false); renderChatList(); T('Você não está mais nesta conversa.') } } else renderChatList();
 }
-function renderChatList() {
+function renderChatList() { syncFs();
   const un = CH.unread || {};
   $('#v-msgs').innerHTML = `<div class="max-w-xl mx-auto p-3 md:py-5 space-y-3"><div class="flex items-center justify-between px-1"><h2 class="font-bold text-xl">Mensagens</h2>
   <div class="flex gap-2"><button class="btn2 !px-3" onclick="pickUsers(false)">${ic('plus', false, 16)}Conversa</button><button class="btn2 !px-3" onclick="pickUsers(true)">${ic('users', false, 16)}Grupo</button></div></div>
@@ -72,6 +72,7 @@ function renderChatList() {
 function openChat(id) { CH.reply = null; CH.mntFor = null; CH.mntIds = []; CH.openRead = ((CH.list.find(c => c.id === id)) || {}).myRead || null; CH.open = CH.list.find(c => c.id === id); CH.msgs = []; CH.pin = null; CH.typing = null; renderConv(); typeChannel(true); loadMsgs(); if (typeof refreshBlocks === 'function') refreshBlocks() }
 function closeChat() { typeChannel(false); CH.open = null; renderChatList(); loadChats() }
 function renderConv() {
+  syncFs();
   const c = CH.open;
   $('#v-msgs').innerHTML = `<div class="h-full flex flex-col max-w-xl mx-auto bg-card md:border-x md:border-line">
    <div class="shrink-0 flex items-center gap-2 p-2 border-b border-line"><button class="circ !bg-transparent" onclick="closeChat()" aria-label="Voltar">${ic('back', false, 20)}</button><button class="flex items-center gap-2 min-w-0 flex-1 text-left" onclick="openInfo()"><span id="chav">${cAv(c, 38)}</span><div class="min-w-0"><div class="font-semibold text-sm truncate">${E(cName(c))}</div><div id="csub" class="text-xs text-mut">${subHTML()}</div></div></button>
