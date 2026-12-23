@@ -7,11 +7,11 @@ try { if (!sessionStorage.getItem('ow-v')) { sessionStorage.setItem('ow-v', '1')
 function openAdmin(tab) {
   if (!P || !P.is_admin) return T('Acesso restrito aos administradores.');
   AD.tab = tab || AD.tab; go('other'); window.lastProfile = null; window.reloadOther = () => {}; $('#q').value = '';
-  const tabs = [['resumo', 'Resumo'], ['denuncias', 'Denúncias'], ['pedidos', 'Revisões'], ['suporte', 'Suporte'], ['avisos', 'Avisos'], ['usuarios', 'Usuários'], ['registro', 'Registro']];
+  const tabs = [['resumo', 'Resumo'], ['denuncias', 'Denúncias'], ['pedidos', 'Revisões'], ['suporte', 'Suporte'], ['avisos', 'Avisos'], ['salas', 'Salas'], ['usuarios', 'Usuários'], ['registro', 'Registro']];
   $('#v-other').innerHTML = backBtn('menu') + `<h2 class="font-bold text-xl px-1">Administração</h2>
   <div class="flex gap-2 overflow-x-auto pb-1">${tabs.map(([k, l]) => `<button class="btn2 !py-1.5 !px-3 whitespace-nowrap ${AD.tab === k ? 'sel' : ''}" onclick="openAdmin('${k}')">${l}</button>`).join('')}</div>
   <div id="ad-body" class="space-y-3"><div class="sk h-24"></div><div class="sk h-40"></div></div>`;
-  ({ resumo: adResumo, denuncias: adDenuncias, pedidos: adPedidos, suporte: adSuporte, avisos: adAvisos, usuarios: adUsuarios, registro: adRegistro })[AD.tab]();
+  ({ resumo: adResumo, denuncias: adDenuncias, pedidos: adPedidos, suporte: adSuporte, avisos: adAvisos, salas: adSalas, usuarios: adUsuarios, registro: adRegistro })[AD.tab]();
 }
 const adErr = e => errH(/does not exist|Could not find|schema cache/i.test(e.message || '') ? 'Falta rodar a migração 8 (ou a 7) no Supabase.' : e);
 const fmtB = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
@@ -140,7 +140,7 @@ function adUserMenu(id, pen, isAdm) {
 async function adRegistro() {
   const el = $('#ad-body'); if (!el) return; const { data, error } = await sb.rpc('admin_log_list'); if (!$('#ad-body')) return;
   if (error) { el.innerHTML = adErr(error); return }
-  const nm = { delete_post: 'apagou uma publicação', delete_story: 'apagou um story', delete_guild: 'excluiu uma guilda', broadcast: 'enviou um aviso para todos', ban: 'suspendeu uma conta', unban: 'reativou uma conta', apply_ban: 'bloqueou uma conta para sempre', support_reply: 'respondeu a um pedido de suporte', support_close: 'fechou um pedido de suporte', apply_account: 'suspendeu uma conta', apply_messages: 'impediu alguém de enviar mensagens', apply_posts: 'impediu alguém de publicar', apply_comments: 'impediu alguém de comentar', lift: 'levantou penalidades', appeal_accepted: 'aceitou um pedido de revisão', appeal_denied: 'negou um pedido de revisão', make_admin: 'tornou alguém administrador', remove_admin: 'removeu um administrador', report_dismissed: 'descartou uma denúncia', report_resolved: 'resolveu uma denúncia', report_open: 'reabriu uma denúncia' };
+  const nm = { delete_post: 'apagou uma publicação', delete_story: 'apagou um story', delete_guild: 'excluiu uma guilda', broadcast: 'enviou um aviso para todos', end_room: 'encerrou uma sala', ban: 'suspendeu uma conta', unban: 'reativou uma conta', apply_ban: 'bloqueou uma conta para sempre', support_reply: 'respondeu a um pedido de suporte', support_close: 'fechou um pedido de suporte', apply_account: 'suspendeu uma conta', apply_messages: 'impediu alguém de enviar mensagens', apply_posts: 'impediu alguém de publicar', apply_comments: 'impediu alguém de comentar', lift: 'levantou penalidades', appeal_accepted: 'aceitou um pedido de revisão', appeal_denied: 'negou um pedido de revisão', make_admin: 'tornou alguém administrador', remove_admin: 'removeu um administrador', report_dismissed: 'descartou uma denúncia', report_resolved: 'resolveu uma denúncia', report_open: 'reabriu uma denúncia' };
   el.innerHTML = `<div class="card divide-y divide-line overflow-hidden">${(data || []).map(l => `<div class="p-3"><div class="text-sm"><b>${E(l.admin)}</b> ${nm[l.action] || E(l.action)}</div>${l.details && l.details.body ? `<div class="text-xs text-mut truncate">“${E(l.details.body)}”</div>` : ''}${l.details && l.details.reason ? `<div class="text-xs text-mut">Motivo: ${E(l.details.reason)}${l.details.hours ? ' · ' + l.details.hours + ' h' : ''}</div>` : ''}<div class="text-[11px] text-mut">${ago(l.created_at)}</div></div>`).join('') || '<p class="p-8 text-center text-sm text-mut">Nenhuma ação registrada ainda.</p>'}</div>`;
 }
 
@@ -223,3 +223,11 @@ async function adPushDiag() {
   L.push('', 'Como ler: 200 = a função recebeu; 401 = desligue "Verify JWT" na função; 403 = senha diferente da gravada; 404 = nome ou endereço errado.');
   el.textContent = L.join('\n');
 }
+
+/* ---------- salas ao vivo: ver e encerrar ---------- */
+async function adSalas() {
+  const el = $('#ad-body'); if (!el) return; el.innerHTML = '<div class="sk h-16"></div>';
+  const { data, error } = await sb.rpc('admin_rooms'); if (error) { el.innerHTML = /admin_rooms|does not exist/.test(error.message) ? '<p class="text-sm text-mut">Falta rodar a migração 21 no Supabase.</p>' : errH(error); return }
+  el.innerHTML = (data || []).length ? data.map(r => `<div class="card p-3 flex items-center gap-3"><div class="min-w-0 flex-1"><div class="text-sm font-bold truncate">${E(r.title)}</div><div class="text-[11px] text-mut truncate">${E(r.host_name)} (@${E(r.host_handle)}) · ${r.guild_name ? 'guilda ' + E(r.guild_name) : 'pública'} · ${r.mode === 'youtube' ? 'YouTube' : 'relógio'} · ${r.msgs} msgs · ${ago(r.created_at)}</div></div><button class="btn2 !text-brand" onclick="adEndRoom('${r.id}')">Encerrar</button></div>`).join('') : '<p class="text-center text-sm text-mut py-8">Nenhuma sala aberta agora.</p>';
+}
+function adEndRoom(id) { confirmBox('Encerrar esta sala?', 'Todo mundo é tirado da sessão. A ação fica registrada.', 'Encerrar', async () => { const { error } = await sb.rpc('admin_end_room', { p_room: id }); if (error) return T(error.message); T('Sala encerrada.'); adSalas() }) }

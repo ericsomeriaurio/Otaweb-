@@ -137,7 +137,7 @@ async function startSession(ses) {
     if (error || !data) { T('Não consegui carregar seu perfil: ' + (error ? error.message : 'perfil não encontrado')); return }
     if (typeof gateCheck === 'function' && await gateCheck(data)) return;
     P = data; $('#auth').classList.add('hidden'); go('feed'); if (typeof restrBanner === 'function') restrBanner(); live(); loadBadge(); if (typeof chatLive === 'function') chatLive(); if (typeof socialStart === 'function') socialStart(); if (typeof storiesStart === 'function') storiesStart(); if (typeof pushStart === 'function') pushStart();
-    if (location.hash.startsWith('#u-')) openHandle(location.hash.slice(3)); else if (location.hash.startsWith('#g-') && typeof openGuild === 'function') openGuild(location.hash.slice(3));
+    if (location.hash.startsWith('#u-')) openHandle(location.hash.slice(3)); else if (location.hash.startsWith('#g-') && typeof openGuild === 'function') openGuild(location.hash.slice(3)); else if (location.hash.startsWith('#room-') && typeof openRoom === 'function') openRoom(location.hash.slice(6));
   } finally { startSession.busy = false }
 }
 function live() { if (live.on) return; live.on = true;
@@ -163,6 +163,7 @@ function renderNav() {
 }
 function go(v) {
   if (v === 'create') return openSheet();
+  if (typeof RM !== 'undefined' && RM.open && !RM.entering) roomLeave();       // trocar de tela sai da sala (fecha o player e a conexão)
   VIEWS.forEach(x => $('#v-' + x).classList.toggle('hidden', x !== v));
   document.querySelectorAll('[data-nav]').forEach(e => e.classList.toggle('tab-on', e.dataset.nav === v));
   paintMe(); $('#main').scrollTop = 0;
@@ -174,7 +175,7 @@ function go(v) {
 }
 // telas cheias (só no celular): conversa aberta e Reels escondem o topo e a barra de baixo
 function fsSet(on) { document.body.classList.toggle('fs', !!on) }
-function syncFs() { const reels = !$('#v-reels').classList.contains('hidden'), msgs = !$('#v-msgs').classList.contains('hidden'); fsSet(reels || (msgs && typeof CH !== 'undefined' && !!CH.open)) }
+function syncFs() { const reels = !$('#v-reels').classList.contains('hidden'), msgs = !$('#v-msgs').classList.contains('hidden'); fsSet(reels || (msgs && typeof CH !== 'undefined' && !!CH.open) || (typeof RM !== 'undefined' && RM.open)) }
 function soonV(v, i, t, d) { $('#v-' + v).innerHTML = `<div class="max-w-md mx-auto p-6 pt-16 text-center space-y-3"><div class="w-16 h-16 mx-auto rounded-full bg-soft text-brand grid place-items-center">${ic(i, false, 30)}</div><h2 class="font-bold text-xl">${t}</h2><p class="text-sm text-mut">${d}</p></div>` }
 async function refresh() {
   if (!$('#v-feed').classList.contains('hidden')) await loadFeed();

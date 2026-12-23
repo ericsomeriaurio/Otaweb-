@@ -51,14 +51,14 @@ function gActions(g) {
   return `<button class="btn" onclick="guildJoin('${g.id}')">${g.is_private ? 'Pedir para entrar' : 'Entrar na guilda'}</button>`;
 }
 function drawGuild() {
-  const g = GD.g, c = gcol(g), tabs = [['mural', 'Mural'], ['membros', 'Membros'], ['destaques', 'Destaques'], ['sobre', 'Sobre']];
+  const g = GD.g, c = gcol(g), tabs = [['mural', 'Mural'], ['membros', 'Membros'], ['destaques', 'Destaques'], ['salas', 'Salas'], ['sobre', 'Sobre']];
   $('#v-other').innerHTML = backBtn('groups') + (g.invite ? inviteBanner(g) : '') + `<div class="card overflow-hidden"><div class="h-28" style="${gBanner(g)}"></div>
   <div class="px-4 pb-4 -mt-9"><div class="flex items-end gap-3">${gEmblem(g, 76)}<div class="min-w-0 flex-1 pb-1"><h2 class="font-bold text-xl leading-tight break-words">${E(g.name)}</h2>
    <div class="flex flex-wrap gap-1.5 mt-1 text-[11px] font-semibold"><span class="rounded-full px-2 py-0.5 text-white" style="background:${c}">${GCATS[g.category]}</span><span class="rounded-full px-2 py-0.5 bg-soft text-mut">${ic(g.is_private ? 'lock' : 'globe', false, 11)} ${g.is_private ? 'Privada' : 'Pública'}</span><span class="rounded-full px-2 py-0.5 bg-soft text-mut">${g.members} membros</span></div></div>
    <button class="circ shrink-0" onclick="gMenu()" aria-label="Mais opções">${ic('more', false, 20)}</button></div>
   ${g.focus ? `<div class="text-sm mt-3"><span class="text-mut">Obra em foco:</span> <b>${E(g.focus)}</b></div>` : ''}<div class="flex flex-wrap items-center gap-2 mt-3">${gActions(g)}</div></div></div>
   <div class="flex gap-2 overflow-x-auto">${tabs.map(([k, l]) => `<button class="btn2 !py-1.5 !px-3 whitespace-nowrap ${GD.gtab === k ? 'sel' : ''}" onclick="GD.gtab='${k}';drawGuild()">${l}</button>`).join('')}</div><div id="gb" class="space-y-3"></div>`;
-  ({ mural: gMural, membros: gMembros, destaques: gDestaques, sobre: gSobre })[GD.gtab]();
+  ({ mural: gMural, membros: gMembros, destaques: gDestaques, salas: gSalas, sobre: gSobre })[GD.gtab]();
 }
 const gLocked = () => `<div class="card p-8 text-center space-y-2"><div class="w-14 h-14 mx-auto rounded-full bg-soft text-brand grid place-items-center">${ic('lock', false, 26)}</div><div class="font-bold">Esta guilda é privada</div><p class="text-sm text-mut">Entre para ver as publicações, os membros e o salão.</p></div>`;
 function gMenu() {

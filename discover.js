@@ -121,6 +121,7 @@ async function dsPageHtml() {
   if (ids.length) { const { data } = await sb.from('posts').select(SEL).in('id', ids); trend = (await prep(data || [])).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) }
   posts = trend;
   let h = '';
+  const rr = typeof rmCardH === 'function' ? await sb.rpc('rooms_list') : null; if (rr && !rr.error && (rr.data || []).length) h += `<section class="space-y-2 mt-3"><h3 class="text-sm font-bold text-brand">Ao vivo agora</h3>${rr.data.slice(0, 4).map(rmCardH).join('')}<button class="btn2 w-full" onclick="openRooms()">Ver todas as salas</button></section>`;
   if (people.length) h += `<section class="space-y-2 mt-3"><h3 class="text-sm font-bold text-brand">Pessoas para seguir</h3><div id="ds-list" class="space-y-2">${people.slice(0, 6).map(dsRowH).join('')}</div>${people.length > 6 ? '<button id="ds-more" class="btn2 w-full" onclick="dsMore()">Ver mais pessoas</button>' : ''}</section>`;
   if (guilds.length) h += `<section class="space-y-2 mt-5"><h3 class="text-sm font-bold text-brand">Guildas em destaque</h3>${guilds.map(g => (typeof guildCard === 'function' ? guildCard(g) : '') + (g.friends ? `<div class="text-[11px] text-brand px-1 -mt-1 mb-1">${g.friends} <span>pessoas que você segue estão aqui</span></div>` : '')).join('')}</section>`;
   if (trend.length) h += `<section class="space-y-3 mt-5"><h3 class="text-sm font-bold text-brand">Em alta esta semana</h3>${safe(trend)}</section>`;
